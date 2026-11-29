@@ -23,7 +23,7 @@ internal data class Prefs(
     val view: String = "Day agenda",
     val tracking: Boolean = true,
     val language: String = "English",
-    val phoneLayout: Boolean = false
+    val phoneLayout: Boolean = false,
 )
 
 internal val palettes = mapOf(
@@ -31,10 +31,10 @@ internal val palettes = mapOf(
     "Sunny peach" to Color(0xFFE87945),
     "Sky blue" to Color(0xFF3979D6),
     "Lavender" to Color(0xFF8061D9),
-    "Rose pink" to Color(0xFFD84F83)
+    "Rose pink" to Color(0xFFD84F83),
 )
 
-internal fun plan(p: Prefs, seed: Int): List<List<ActivityBlock>> = days.mapIndexed { i, _ ->
+internal fun plan(p: Prefs, seed: Int): List<List<ActivityBlock>> = List(days.size) { i ->
     val activities = mutableListOf<ActivityBlock>()
 
     fun add(start: Int, end: Int, name: String, emoji: String) {
@@ -46,7 +46,7 @@ internal fun plan(p: Prefs, seed: Int): List<List<ActivityBlock>> = days.mapInde
     add(420, 450, "Wake up & breakfast", "☀️")
     add(450, 480, "Morning routine", "🌿")
 
-    if (i < 5 || p.weekendWork) {
+    if ((i < 5) || p.weekendWork) {
         val workStart = p.workStart
         add(workStart, workStart + 240, "Work", "💼")
         add(workStart + 240, workStart + 300, "Lunch", "🍽️")
@@ -57,12 +57,12 @@ internal fun plan(p: Prefs, seed: Int): List<List<ActivityBlock>> = days.mapInde
         add(1140, 1185, "Dinner", "🍴")
         add(1185, 1215, "Study / learning", "📚")
 
-        val isMovieDay = (i + seed) % 2 == 0
+        val isMovieDay = ((i + seed) % 2) == 0
         add(
             1215,
             1350,
             if (isMovieDay) "Movie & relax" else "Free time",
-            if (isMovieDay) "🎬" else "💜"
+            if (isMovieDay) "🎬" else "💜",
         )
         add(1350, p.sleepStart, "Wind down", "🌙")
     } else {
@@ -84,7 +84,7 @@ internal fun plan(p: Prefs, seed: Int): List<List<ActivityBlock>> = days.mapInde
     }
 
     activities += ActivityBlock("$i-sleep-late", p.sleepStart, 1440, "Sleep", "🌙")
-    val sleepEnd = (p.sleepStart + p.sleepHours * 60) % 1440
+    val sleepEnd = (p.sleepStart + (p.sleepHours * 60)) % 1440
     if (sleepEnd > 0) {
         activities += ActivityBlock("$i-sleep-early", 0, sleepEnd, "Sleep", "🌙")
     }

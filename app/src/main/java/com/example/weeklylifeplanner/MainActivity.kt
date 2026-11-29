@@ -58,7 +58,7 @@ private fun PlannerApp() {
                 sleepHours = storage.getInt("sleepHours", 8),
                 weekendWork = storage.getBoolean("weekendWork", false),
                 phoneLayout = storage.getBoolean("phoneLayout", false),
-            )
+            ),
         )
     }
     val isTablet = (screenWidthDp >= 600) && !prefs.phoneLayout
@@ -93,7 +93,7 @@ private fun PlannerApp() {
                             Icons.Default.DateRange,
                             contentDescription = null,
                             tint = accent,
-                            modifier = Modifier.padding(vertical = 16.dp).size(28.dp)
+                            modifier = Modifier.padding(vertical = 16.dp).size(28.dp),
                         )
                     }
                 ) {
@@ -162,9 +162,8 @@ private fun PlannerApp() {
                         prefs = prefs,
                         done = done,
                         week = week,
-                        onGenerateNew = { seed++; day = 0; tab = 1 },
-                        onSelectDay = { day = it; tab = 1 }
-                    )
+                        onGenerateNew = { seed++; day = 0; tab = 1 }
+                    ) { day = it; tab = 1 }
 
                     1 -> WeekScreen(
                         pad = pad,
@@ -191,11 +190,9 @@ private fun PlannerApp() {
                     else -> SettingsScreen(
                         pad = pad,
                         isTablet = isTablet,
-                        accent = accent,
                         prefs = prefs,
-                        onPrefsChange = { prefs = it },
-                        onResetProgress = { done.clear(); seed++; day = 0 }
-                    )
+                        onPrefsChange = { prefs = it }
+                    ) { done.clear(); seed++; day = 0 }
                 }
             }
         }
@@ -238,7 +235,7 @@ private fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                     StatCard(tr(prefs.language, "💼 Work"), if (prefs.weekendWork) "56h" else "40h", Modifier.weight(1f).height(88.dp), accent)
                     StatCard(tr(prefs.language, "🌙 Sleep"), "${prefs.sleepHours * 7}h", Modifier.weight(1f).height(88.dp), accent)
-                    StatCard(if (prefs.language == "Tiếng Việt") "☑️ Đã xong" else "☑️ Done", "${done.size}", Modifier.weight(1f).height(88.dp), accent)
+                    StatCard(if (prefs.language == "Tiếng Việt") "☑️ Đã xong" else "☑️ Done", done.size.toString(), Modifier.weight(1f).height(88.dp), accent)
                 }
             }
 
@@ -260,7 +257,12 @@ private fun HomeScreen(
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(tr(prefs.language, days[i]), fontWeight = FontWeight.SemiBold)
-                                    Text(week[i].filter { it.start in 420..1379 }.take(2).joinToString(" · ") { tr(prefs.language, it.name) }, fontSize = 12.sp, color = Color.Gray)
+                                    val activityPreview = week[i]
+                                        .asSequence()
+                                        .filter { (_, start, _, _, _) -> start in (420..1379) }
+                                        .take(2)
+                                        .joinToString(" · ") { (_, _, _, name, _) -> tr(prefs.language, name) }
+                                    Text(activityPreview, fontSize = 12.sp, color = Color.Gray)
                                 }
                                 Icon(Icons.Default.ChevronRight, null, tint = accent)
                             }
@@ -290,7 +292,7 @@ private fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                     StatCard(tr(prefs.language, "💼 Work"), if (prefs.weekendWork) "56h" else "40h", Modifier.weight(1f).height(88.dp), accent)
                     StatCard(tr(prefs.language, "🌙 Sleep"), "${prefs.sleepHours * 7}h", Modifier.weight(1f).height(88.dp), accent)
-                    StatCard(if (prefs.language == "Tiếng Việt") "☑️ Đã xong" else "☑️ Done", "${done.size}", Modifier.weight(1f).height(88.dp), accent)
+                    StatCard(if (prefs.language == "Tiếng Việt") "☑️ Đã xong" else "☑️ Done", done.size.toString(), Modifier.weight(1f).height(88.dp), accent)
                 }
             }
             item { Text(tr(prefs.language, "Coming up this week"), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
@@ -303,7 +305,12 @@ private fun HomeScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(tr(prefs.language, days[i]), fontWeight = FontWeight.SemiBold)
-                            Text(week[i].filter { it.start in 420..1379 }.take(2).joinToString(" · ") { tr(prefs.language, it.name) }, fontSize = 12.sp, color = Color.Gray)
+                            val activityPreview = week[i]
+                                .asSequence()
+                                .filter { (_, start, _, _, _) -> start in (420..1379) }
+                                .take(2)
+                                .joinToString(" · ") { (_, _, _, name, _) -> tr(prefs.language, name) }
+                            Text(activityPreview, fontSize = 12.sp, color = Color.Gray)
                         }
                         Icon(Icons.Default.ChevronRight, null, tint = accent)
                     }
@@ -388,7 +395,9 @@ private fun WeekScreen(
                                     Column(
                                         Modifier.width(dayColWidth).fillMaxHeight().padding(end = 3.dp, bottom = 3.dp).background(Color(0xFFE9EDF4), RoundedCornerShape(6.dp)).padding(3.dp)
                                     ) {
-                                        if (event != null) Text(tr(prefs.language, "${event.emoji} ${event.name}"), fontSize = 10.sp, color = accent, maxLines = 3)
+                                        event?.let { currentEvent ->
+                                            Text(tr(prefs.language, "${currentEvent.emoji} ${currentEvent.name}"), fontSize = 10.sp, color = accent, maxLines = 3)
+                                        }
                                     }
                                 }
                             }
@@ -553,12 +562,22 @@ private fun MealsScreen(
                                 Column(Modifier.weight(1f)) {
                                     Text(tr(prefs.language, item.first), color = accent, fontWeight = FontWeight.Bold)
                                     Text(item.second, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                                    TextButton(onClick = {
-                                        val query = when (item.first) { "Breakfast" -> "bữa sáng"; "Lunch" -> "bữa trưa"; "Dinner" -> "bữa tối"; else -> "món ăn nhẹ" }
-                                        try {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://cookidoo.international/search/vi?q=" + java.net.URLEncoder.encode(query, "UTF-8"))))
-                                        } catch (_: Exception) { }
-                                    }) {
+                                    TextButton(
+                                        onClick = {
+                                            val query = when (item.first) {
+                                                "Breakfast" -> "bữa sáng"
+                                                "Lunch" -> "bữa trưa"
+                                                "Dinner" -> "bữa tối"
+                                                else -> "món ăn nhẹ"
+                                            }
+                                            val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
+                                            val url = "https://cookidoo.international/search/vi?q=$encodedQuery"
+                                            try {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                            } catch (_: Exception) {
+                                            }
+                                        }
+                                    ) {
                                         Text(tr(prefs.language, "Find recipes on Cookidoo ↗"), color = accent, fontSize = 12.sp)
                                     }
                                 }
@@ -643,7 +662,6 @@ private fun MealsScreen(
 private fun SettingsScreen(
     pad: PaddingValues,
     isTablet: Boolean,
-    accent: Color,
     prefs: Prefs,
     onPrefsChange: (Prefs) -> Unit,
     onResetProgress: () -> Unit
@@ -847,7 +865,7 @@ private fun SettingSelect(
     language: String = "English",
     onSelect: (Int) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(value = false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f))
         Box {
@@ -871,7 +889,7 @@ private fun SettingString(
     current: String,
     onSelect: (String) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(value = false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f))
         Box {

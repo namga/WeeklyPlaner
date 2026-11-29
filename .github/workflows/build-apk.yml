@@ -1,22 +1,26 @@
 name: Build Android APK
+
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+
       - name: Locate Android project
         id: project
         shell: bash
@@ -26,6 +30,7 @@ jobs:
           test -n "$settings" || { echo "No Gradle settings file found"; exit 1; }
           dir="$(dirname "$settings")"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
       - name: Configure preinstalled Android SDK
         shell: bash
         run: |
@@ -42,13 +47,19 @@ jobs:
             exit 1
           fi
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37" "build-tools;35.0.0"
+
+      - name: Make gradlew executable
+        run: chmod +x "${{ steps.project.outputs.dir }}/gradlew"
+
       - name: Build debug APK
-        run: gradle -p "${{ steps.project.outputs.dir }}" assembleDebug
+        run: "${{ steps.project.outputs.dir }}/gradlew" -p "${{ steps.project.outputs.dir }}" assembleDebug
+
       - name: Read app version
         id: app_version
         shell: bash
         run: echo "version=$(grep -oE 'versionName = "[^"]+"' "${{ steps.project.outputs.dir }}/app/build.gradle.kts" | head -n1 | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+
       - name: Rename APK with app version
         shell: bash
         run: |
@@ -56,6 +67,7 @@ jobs:
           VERSION=$(grep -oE 'versionName = "[^"]+"' "${{ steps.project.outputs.dir }}/app/build.gradle.kts" | head -n1 | cut -d'"' -f2)
           mkdir -p artifacts
           cp "${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk" "artifacts/Weekly-Life-Planner-v${VERSION}-debug.apk"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
