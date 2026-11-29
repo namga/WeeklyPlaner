@@ -21,51 +21,30 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Locate Android project
-        id: project
+      - name: Accept Android SDK licenses
         shell: bash
         run: |
-          set -euo pipefail
-          settings="$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path '*/.gradle/*' | head -n 1)"
-          test -n "$settings" || { echo "No Gradle settings file found"; exit 1; }
-          dir="$(dirname "$settings")"
-          echo "dir=$dir" >> "$GITHUB_OUTPUT"
-
-      - name: Configure preinstalled Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -perm -u+x 2>/dev/null | sort -V | tail -n1)"
-          fi
-          if [ -z "${SDKMANAGER:-}" ] || [ ! -x "$SDKMANAGER" ]; then
-            echo "Could not find sdkmanager under $SDK_ROOT/cmdline-tools" >&2
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37" "build-tools;35.0.0"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - name: Make gradlew executable
-        run: chmod +x "${{ steps.project.outputs.dir }}/gradlew"
+        run: chmod +x gradlew
 
       - name: Build debug APK
-        run: gradle -p "${{ steps.project.outputs.dir }}" assembleDebug
+        run: ./gradlew assembleDebug
+
       - name: Read app version
         id: app_version
         shell: bash
-        run: echo "version=$(grep -oE 'versionName = "[^"]+"' "${{ steps.project.outputs.dir }}/app/build.gradle.kts" | head -n1 | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -n1 | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
 
       - name: Rename APK with app version
         shell: bash
         run: |
           set -euo pipefail
-          VERSION=$(grep -oE 'versionName = "[^"]+"' "${{ steps.project.outputs.dir }}/app/build.gradle.kts" | head -n1 | cut -d'"' -f2)
+          VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -n1 | cut -d'"' -f2)
           mkdir -p artifacts
-          cp "${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk" "artifacts/Weekly-Life-Planner-v${VERSION}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "artifacts/Weekly-Life-Planner-v${VERSION}-debug.apk"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
