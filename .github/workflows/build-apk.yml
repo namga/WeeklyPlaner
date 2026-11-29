@@ -53,8 +53,7 @@ jobs:
         run: chmod +x "${{ steps.project.outputs.dir }}/gradlew"
 
       - name: Build debug APK
-        run: "${{ steps.project.outputs.dir }}/gradlew" -p "${{ steps.project.outputs.dir }}" assembleDebug
-
+        run: gradle -p "${{ steps.project.outputs.dir }}" assembleDebug
       - name: Read app version
         id: app_version
         shell: bash
